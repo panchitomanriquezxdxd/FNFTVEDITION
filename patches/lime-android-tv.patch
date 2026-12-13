@@ -53,3 +53,16 @@ index ce0d821..4ee05be 100644
  
  	<uses-feature android:name="android.hardware.touchscreen" android:required="false" />
  	<uses-feature android:name="android.hardware.bluetooth" android:required="false" />
+diff --git a/tools/platforms/AndroidPlatform.hx b/tools/platforms/AndroidPlatform.hx
+index c0add96..b31145d 100644
+--- a/tools/platforms/AndroidPlatform.hx
++++ b/tools/platforms/AndroidPlatform.hx
+@@ -336,7 +336,7 @@ class AndroidPlatform extends PlatformTarget
+ 		var x64 = ArrayTools.containsValue(project.architectures, Architecture.X64);
+ 		var x86 = ArrayTools.containsValue(project.architectures, Architecture.X86);
+ 
+-		var minSDKVer = project.config.getInt("android.minimum-sdk-version", 28);
++		var minSDKVer = project.config.getInt("android.minimum-sdk-version", 24);
+ 		var platformNumberDefine = '-DHXCPP_ANDROID_PLATFORM=$minSDKVer';
+ 		var platformDefine = '-DPLATFORM=android-$minSDKVer';
+ 

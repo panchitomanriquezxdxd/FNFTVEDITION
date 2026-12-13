@@ -89,6 +89,7 @@ public class GcdWebViewActivity extends Activity
 	private long pressDownTime;
 	private long moveStartTime;
 	private long lastBackTime;
+	private boolean backPressed = false;
 
 	// ---------------------------------------------------------------------
 	// Llamadas desde Haxe (JNI)
@@ -525,33 +526,26 @@ public class GcdWebViewActivity extends Activity
 
 		boolean multiple = params != null && params.getMode() == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE;
 
-		Intent getContent = new Intent(Intent.ACTION_GET_CONTENT);
-		getContent.addCategory(Intent.CATEGORY_OPENABLE);
-		getContent.setType("*/*"); // .hxc/.frag/.json no tienen MIME fijo
-		getContent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, multiple);
+		// Sin createChooser: este nunca lanza ActivityNotFoundException y en TV sin explorador quedaba un selector vacio.
+		String[] actions = { Intent.ACTION_GET_CONTENT, Intent.ACTION_OPEN_DOCUMENT };
+		for (String action : actions)
+		{
+			Intent intent = new Intent(action);
+			intent.addCategory(Intent.CATEGORY_OPENABLE);
+			intent.setType("*/*"); // .hxc/.frag/.json no tienen MIME fijo
+			intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, multiple);
 
-		try
-		{
-			startActivityForResult(Intent.createChooser(getContent, "Seleccionar archivo"), REQUEST_FILE_CHOOSER);
-			return true;
+			try
+			{
+				startActivityForResult(intent, REQUEST_FILE_CHOOSER);
+				return true;
+			}
+			catch (ActivityNotFoundException e) {}
 		}
-		catch (ActivityNotFoundException e) {}
 
-		try
-		{
-			Intent openDoc = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-			openDoc.addCategory(Intent.CATEGORY_OPENABLE);
-			openDoc.setType("*/*");
-			openDoc.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, multiple);
-			startActivityForResult(openDoc, REQUEST_FILE_CHOOSER);
-			return true;
-		}
-		catch (ActivityNotFoundException e)
-		{
-			filePathCallback = null;
-			toast("Instala un explorador de archivos en la TV para importar.");
-			return false;
-		}
+		filePathCallback = null;
+		toast("Instala un explorador de archivos en la TV para importar.");
+		return false;
 	}
 
 	@Override
@@ -595,9 +589,15 @@ public class GcdWebViewActivity extends Activity
 		boolean isDown = event.getAction() == KeyEvent.ACTION_DOWN;
 		boolean firstDown = isDown && event.getRepeatCount() == 0;
 
+		// Se actua al soltar: si se cierra al pulsar, el "soltar" llega al juego y tambien retrocede alli.
 		if (code == KeyEvent.KEYCODE_BACK || code == KeyEvent.KEYCODE_BUTTON_B)
 		{
-			if (firstDown) handleBack();
+			if (firstDown) backPressed = true;
+			else if (!isDown && backPressed)
+			{
+				backPressed = false;
+				if (!event.isCanceled()) handleBack();
+			}
 			return true;
 		}
 
@@ -618,10 +618,8 @@ public class GcdWebViewActivity extends Activity
 			return isOk || super.dispatchKeyEvent(event);
 		}
 
-		// Un teclado fisico sigue escribiendo y usando sus flechas en la pagina.
-		boolean fromKeyboard = event.getDevice() != null
-			&& event.getDevice().getKeyboardType() == InputDevice.KEYBOARD_TYPE_ALPHABETIC;
-		if (!cursorEnabled || fromKeyboard) return super.dispatchKeyEvent(event);
+		// No se filtra por tipo de dispositivo: muchos controles de TV se anuncian como teclado completo.
+		if (!cursorEnabled) return super.dispatchKeyEvent(event);
 
 		if (isOk)
 		{
