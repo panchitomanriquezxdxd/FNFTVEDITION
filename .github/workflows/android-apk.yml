@@ -63,7 +63,9 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y g++ libx11-dev libxi-dev libxext-dev libxinerama-dev libxrandr-dev libxcursor-dev libxss-dev \
             libgl-dev libgl1-mesa-dev libglu1-mesa-dev libdrm-dev libgbm-dev libudev-dev libdbus-1-dev libffi-dev \
-            libasound2-dev libpulse-dev libvlc-dev libvlccore-dev
+            libasound2-dev libpulse-dev libvlc-dev libvlccore-dev \
+            libwayland-dev libwayland-bin wayland-protocols libxkbcommon-dev libdecor-0-dev libegl1-mesa-dev libgles2-mesa-dev \
+            libxtst-dev libxfixes-dev libpipewire-0.3-dev
 
       - uses: funkincrew/ci-haxe@v3.2.7
         with:
