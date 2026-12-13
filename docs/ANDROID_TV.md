@@ -1,6 +1,6 @@
 # Android TV / TV Box
 
-APK unico con `armeabi-v7a` y `arm64-v8a`, para Android 7 o superior.
+APK unico con `armeabi-v7a` y `arm64-v8a`, para Android 9 o superior (SDL3, en Lime, no compila para versiones anteriores).
 
 ## Obtener el APK
 
@@ -35,12 +35,11 @@ Despues de instalar las dependencias (ver [COMPILING.md](COMPILING.md)), desde l
 
 ```sh
 git -C .haxelib/lime/git apply --ignore-whitespace ../../../patches/lime-android-tv.patch
-haxelib run lime rebuild tools
 haxelib run lime rebuild android -release -clean
 haxelib run lime build android -release
 ```
 
-- El parche usa OpenGL ES 2.0 cuando no hay 3.0 y compila Lime para Android 7.
+- El parche usa OpenGL ES 2.0 cuando no hay 3.0.
 - ASTC queda desactivado en Android. Para equipos que lo soporten: `-DFEATURE_COMPRESSED_TEXTURES`.
 
 ## SliceGCD (Options > Abrir SliceGCD)

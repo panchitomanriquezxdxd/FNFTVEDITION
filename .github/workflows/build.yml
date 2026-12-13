@@ -151,13 +151,12 @@ jobs:
           cd "$HXCPP_PATH/tools/hxcpp"
           haxe compile.hxml
 
-      # OpenGL ES 2.0 fallback (Mali-400/450 TV boxes) and Android 7 as the minimum for the native libraries.
+      # OpenGL ES 2.0 fallback for Mali-400/450 TV boxes.
       - name: Patch Lime for TV boxes
         shell: bash
         run: |
           LIME_PATH=$(haxelib libpath lime | tr -d '\n')
           git -C "$LIME_PATH" apply --ignore-whitespace "$GITHUB_WORKSPACE/patches/lime-android-tv.patch"
-          haxelib run lime rebuild tools
 
       - name: Rebuild Lime
         shell: bash

@@ -1148,9 +1148,6 @@ class Project extends HXProject
   {
     javaPaths.push(Path.join([SOURCE_DIR, 'funkin/external/android/java']));
 
-    // Lime pide Android 9 (API 28) por defecto; muchos TV Box siguen en Android 7.
-    config.set("android.minimum-sdk-version", 24);
-
     // Custom android.application XML Children for the AndroidManifest
     final modsFolderProvider:Xml = Xml.createElement('provider');
     modsFolderProvider.set('android:authorities', '$PACKAGE_NAME.docprovider');
