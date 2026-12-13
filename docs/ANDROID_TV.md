@@ -4,7 +4,8 @@ APK unico con `armeabi-v7a` y `arm64-v8a`, para Android 7 o superior.
 
 ## Obtener el APK
 
-En GitHub: **Actions > Android APK (armv7 + arm64)**, abre la ultima ejecucion correcta y descarga `FNF-TV-apk`.
+En GitHub: **Actions > Build**, abre la ultima ejecucion correcta y descarga `Funkin-Android-universal`.
+Con **Run workflow** (disponible cuando el workflow este en `main`) tambien se pueden pedir APKs separados o publicar una pre-release.
 
 Para actualizar sin desinstalar, crea los secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD` y `ANDROID_KEY_ALIAS`
 (la clave y el almacen deben tener la misma contrasena).
