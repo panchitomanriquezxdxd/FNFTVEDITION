@@ -234,6 +234,12 @@ class OptionsMenu extends Page<OptionsMenuPageName>
       funkin.external.android.GcdWebViewUtil.open();
     });
     #end
+    #if android
+    createItem('ABRIR GOOGLE', function()
+    {
+      funkin.external.android.GcdWebViewUtil.openGoogle();
+    });
+    #end
     #if FEATURE_NEWGROUNDS
     if (NewgroundsClient.instance.isLoggedIn())
     {

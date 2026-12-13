@@ -74,6 +74,11 @@ public class GcdWebViewActivity extends Activity
 	private WebView webView;
 	private ValueCallback<Uri[]> filePathCallback;
 
+	// URL con la que se abrio la pantalla (SliceGCD, Google...).
+	private String startUrl = DEFAULT_URL;
+	// El puente de descargas solo se activa en SliceGCD, nunca en paginas externas.
+	private boolean gcdMode = true;
+
 	private static final long EXIT_CONFIRM_MS = 2500;
 
 	private final Handler handler = new Handler(Looper.getMainLooper());
@@ -131,6 +136,10 @@ public class GcdWebViewActivity extends Activity
 		getWindow().setFlags(WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED, WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED);
 		getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 
+		String requestedUrl = getIntent() != null ? getIntent().getStringExtra(EXTRA_URL) : null;
+		startUrl = (requestedUrl == null || requestedUrl.length() == 0) ? DEFAULT_URL : requestedUrl;
+		gcdMode = startUrl.startsWith(DEFAULT_URL);
+
 		FrameLayout root = new FrameLayout(this);
 		root.setBackgroundColor(Color.BLACK);
 
@@ -158,8 +167,7 @@ public class GcdWebViewActivity extends Activity
 		}
 		else
 		{
-			String url = getIntent() != null ? getIntent().getStringExtra(EXTRA_URL) : null;
-			webView.loadUrl(url == null || url.length() == 0 ? DEFAULT_URL : url);
+			webView.loadUrl(startUrl);
 		}
 
 		webView.setFocusable(true);
@@ -176,7 +184,7 @@ public class GcdWebViewActivity extends Activity
 		root.addView(progressBar, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (int) (6 * density), Gravity.TOP));
 
 		errorView = new TextView(this);
-		errorView.setText("No se pudo cargar SliceGCD.\nRevisa la conexion y pulsa OK para reintentar.");
+		errorView.setText("No se pudo cargar la pagina.\nRevisa la conexion y pulsa OK para reintentar.");
 		errorView.setTextColor(Color.WHITE);
 		errorView.setTextSize(22);
 		errorView.setGravity(Gravity.CENTER);
@@ -210,7 +218,7 @@ public class GcdWebViewActivity extends Activity
 		loadFailed = false;
 		errorView.setVisibility(View.GONE);
 		String url = webView.getUrl();
-		if (url == null || url.startsWith("about:") || url.startsWith("chrome-error:")) webView.loadUrl(DEFAULT_URL);
+		if (url == null || url.startsWith("about:") || url.startsWith("chrome-error:")) webView.loadUrl(startUrl);
 		else webView.reload();
 	}
 
@@ -237,7 +245,7 @@ public class GcdWebViewActivity extends Activity
 		CookieManager.getInstance().setAcceptCookie(true);
 		CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true);
 
-		webView.addJavascriptInterface(new GcdBridge(), "GcdAndroid");
+		if (gcdMode) webView.addJavascriptInterface(new GcdBridge(), "GcdAndroid");
 
 		webView.setWebViewClient(new WebViewClient()
 		{
@@ -288,7 +296,7 @@ public class GcdWebViewActivity extends Activity
 			@Override
 			public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail)
 			{
-				toast("SliceGCD se cerro por falta de memoria.");
+				toast("La pagina se cerro por falta de memoria.");
 				((ViewGroup) view.getParent()).removeView(view);
 				view.destroy();
 				webView = null;
@@ -330,6 +338,7 @@ public class GcdWebViewActivity extends Activity
 
 		if (url.startsWith("blob:") || url.startsWith("data:"))
 		{
+			if (!gcdMode) return false;
 			saveFromJs(url, null);
 			return true;
 		}
@@ -372,7 +381,7 @@ public class GcdWebViewActivity extends Activity
 
 	private void injectDownloadHook()
 	{
-		if (webView != null) webView.evaluateJavascript(DOWNLOAD_HOOK_JS, null);
+		if (gcdMode && webView != null) webView.evaluateJavascript(DOWNLOAD_HOOK_JS, null);
 	}
 
 	private void saveFromJs(String url, String fileName)
@@ -389,7 +398,7 @@ public class GcdWebViewActivity extends Activity
 
 		if (url.startsWith("blob:") || url.startsWith("data:"))
 		{
-			saveFromJs(url, null);
+			if (gcdMode) saveFromJs(url, null);
 			return;
 		}
 
