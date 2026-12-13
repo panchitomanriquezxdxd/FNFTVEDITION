@@ -30,6 +30,9 @@ import funkin.mobile.ui.options.ControlsSchemeMenu;
 import funkin.mobile.util.InAppPurchasesUtil;
 #end
 import flixel.util.FlxColor;
+#if FEATURE_DEBUG_MENU
+import funkin.ui.debug.DebugMenuSubState;
+#end
 
 /**
  * The main options menu
@@ -71,6 +74,7 @@ class OptionsState extends MusicBeatState
 
     var options:OptionsMenu = optionsCodex.addPage(Options, new OptionsMenu());
     var preferences:PreferencesMenu = optionsCodex.addPage(Preferences, new PreferencesMenu());
+    var graphics:GraphicsMenu = optionsCodex.addPage(Graphics, new GraphicsMenu());
     var controls:ControlsMenu = optionsCodex.addPage(Controls, new ControlsMenu());
     #if FEATURE_LAG_ADJUSTMENT
     var offsets:OffsetMenu = optionsCodex.addPage(Offsets, new OffsetMenu());
@@ -85,6 +89,7 @@ class OptionsState extends MusicBeatState
       options.onExit.add(exitToMainMenu);
       controls.onExit.add(exitControls);
       preferences.onExit.add(optionsCodex.switchPage.bind(Options));
+      graphics.onExit.add(optionsCodex.switchPage.bind(Options));
       #if FEATURE_LAG_ADJUSTMENT
       offsets.onExit.add(exitOffsets);
       #end
@@ -170,6 +175,7 @@ class OptionsMenu extends Page<OptionsMenuPageName>
     add(items = new TextMenuList());
 
     createItem('PREFERENCES', function() codex.switchPage(Preferences));
+    createItem('GRAPHICS', function() codex.switchPage(Graphics));
     #if mobile
     if (ControlsHandler.hasExternalInputDevice)
     #end
@@ -205,6 +211,10 @@ class OptionsMenu extends Page<OptionsMenuPageName>
         switchToOffsets();
       }
     });
+    #end
+    #if FEATURE_DEBUG_MENU
+    // Gives access to the Chart Editor, Stage Editor, etc. (on desktop it can also be opened from the main menu).
+    createItem('DEBUG MENU', openDebugMenu);
     #end
     #if FEATURE_MOBILE_IAP
     createItem('RESTORE PURCHASES', function()
@@ -277,6 +287,40 @@ class OptionsMenu extends Page<OptionsMenuPageName>
     #if FEATURE_TOUCH_CONTROLS
     FlxG.touches.swipeThreshold.y = 100;
     #end
+  }
+
+  #if FEATURE_DEBUG_MENU
+  /**
+   * Opens the debug menu (Chart Editor, Stage Editor, Animation Editor...) on top of the options menu.
+   */
+  function openDebugMenu():Void
+  {
+    OptionsState.rememberedSelectedIndex = items.selectedIndex;
+
+    // Stop the options menu from reacting to inputs while the debug menu is open.
+    OptionsState.instance.persistentUpdate = false;
+
+    var debugMenu:DebugMenuSubState = new DebugMenuSubState();
+    debugMenu.closeCallback = function():Void
+    {
+      OptionsState.instance.persistentUpdate = true;
+      restoreCamera();
+    };
+
+    FlxG.state.openSubState(debugMenu);
+  }
+  #end
+
+  /**
+   * Gives the camera back to this menu. The debug menu takes control of it while it's open.
+   */
+  function restoreCamera():Void
+  {
+    FlxG.camera.follow(camFocusPoint, null, 0.085);
+    FlxG.camera.deadzone.set(0, CAMERA_MARGIN / 2, FlxG.camera.width, FlxG.camera.height - CAMERA_MARGIN + 40);
+    FlxG.camera.minScrollY = -CAMERA_MARGIN / 2;
+
+    onMenuChange(items.selectedItem);
   }
 
   public function addSaveDataOptionsItem(saveDataMenu:SaveDataMenu):Void
@@ -360,6 +404,7 @@ enum abstract OptionsMenuPageName(String) to PageName
   public var Colors = 'colors';
   public var Mods = 'mods';
   public var Preferences = 'preferences';
+  public var Graphics = 'graphics';
   public var Offsets = 'offsets';
   public var SaveData = 'saveData';
 }

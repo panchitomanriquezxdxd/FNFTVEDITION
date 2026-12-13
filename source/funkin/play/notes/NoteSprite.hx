@@ -236,12 +236,18 @@ class NoteSprite extends FunkinSprite
 
   public function desaturate():Void
   {
+    // Respect the Shaders option.
+    if (!Preferences.shaders) return;
+
     this.hsvShader.saturation = 0.2;
     this.shader = this.hsvShader;
   }
 
   public function setHue(hue:Float):Void
   {
+    // Respect the Shaders option.
+    if (!Preferences.shaders) return;
+
     this.hsvShader.hue = hue;
     if (hue != 1.0) this.shader = this.hsvShader;
   }

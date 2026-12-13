@@ -84,7 +84,7 @@ class NoteStyle implements IRegistryEntry<NoteStyleData>
 
     target.frames = atlas;
 
-    target.antialiasing = !(_data.assets?.note?.isPixel ?? false);
+    target.antialiasing = Preferences.antialiasing && !(_data.assets?.note?.isPixel ?? false);
 
     var noteOffsets:Array<Float> = getNoteOffsets();
     target.offset.set(noteOffsets[0], noteOffsets[1]);
@@ -250,7 +250,7 @@ class NoteStyle implements IRegistryEntry<NoteStyleData>
     target.frames = atlas;
 
     target.scale.set(_data.assets.noteStrumline?.scale ?? 1.0);
-    target.antialiasing = !(_data.assets.noteStrumline?.isPixel ?? false);
+    target.antialiasing = Preferences.antialiasing && !(_data.assets.noteStrumline?.isPixel ?? false);
   }
 
   public function getStrumlineAssetPath(raw:Bool = false):Null<String>
@@ -394,7 +394,7 @@ class NoteStyle implements IRegistryEntry<NoteStyleData>
     }
 
     result.scrollFactor.set(0, 0);
-    result.antialiasing = !isCountdownSpritePixel(step);
+    result.antialiasing = Preferences.antialiasing && !isCountdownSpritePixel(step);
     result.updateHitbox();
 
     return result;
@@ -570,7 +570,7 @@ class NoteStyle implements IRegistryEntry<NoteStyleData>
 
     result.scrollFactor.set(0.2, 0.2);
     var isPixel = isJudgementSpritePixel(rating);
-    result.antialiasing = !isPixel;
+    result.antialiasing = Preferences.antialiasing && !isPixel;
     result.pixelPerfectRender = isPixel;
     result.pixelPerfectPosition = isPixel;
     result.updateHitbox();
@@ -734,7 +734,7 @@ class NoteStyle implements IRegistryEntry<NoteStyleData>
     }
 
     var isPixel = isComboNumSpritePixel(digit);
-    result.antialiasing = !isPixel;
+    result.antialiasing = Preferences.antialiasing && !isPixel;
     result.pixelPerfectRender = isPixel;
     result.pixelPerfectPosition = isPixel;
     result.updateHitbox();
@@ -887,7 +887,7 @@ class NoteStyle implements IRegistryEntry<NoteStyleData>
       throw 'Could not load spritesheet for note style: $id';
     }
     target.frames = atlas;
-    target.antialiasing = !(_data.assets.noteSplash?.isPixel ?? false);
+    target.antialiasing = Preferences.antialiasing && !(_data.assets.noteSplash?.isPixel ?? false);
 
     buildSplashAnimations(target);
 
@@ -1017,8 +1017,8 @@ class NoteStyle implements IRegistryEntry<NoteStyleData>
     }
     target.glow.frames = glowAtlas;
 
-    target.antialiasing = !(_data.assets.holdNoteCover?.isPixel ?? false);
-    target.glow.antialiasing = !(_data.assets.holdNoteCover?.isPixel ?? false);
+    target.antialiasing = Preferences.antialiasing && !(_data.assets.holdNoteCover?.isPixel ?? false);
+    target.glow.antialiasing = Preferences.antialiasing && !(_data.assets.holdNoteCover?.isPixel ?? false);
     target.scale.set(_data.assets.holdNoteCover?.scale ?? 1.0, _data.assets.holdNoteCover?.scale ?? 1.0);
     target.updateHitbox();
     target.glow.updateHitbox();

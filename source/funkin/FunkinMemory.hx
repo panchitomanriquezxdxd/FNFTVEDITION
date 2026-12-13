@@ -253,7 +253,8 @@ class FunkinMemory
    */
   static function forceRender(graphic:FlxGraphic):Void
   {
-    if (graphic == null) return;
+    // With GPU Caching disabled, textures are uploaded the first time they are drawn instead.
+    if (graphic == null || !Preferences.gpuCaching) return;
 
     var bmp:Null<FlxGraphic> = FlxG.bitmap.get(graphic.key);
     if (bmp != null && bmp.bitmap != null) var _:Int = bmp.bitmap.width; // Trigger

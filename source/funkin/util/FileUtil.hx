@@ -126,6 +126,36 @@ class FileUtil
   }
   #end
 
+  #if mobile
+  /**
+   * Native save dialogs aren't available on mobile, so anything the user "saves"
+   * (charts, stages, exports...) is written to an `exports` folder inside the app's data folder instead.
+   * On Android, this is the same folder that "OPEN DATA FOLDER" shows in the Options menu.
+   */
+  public static function getMobileExportDirectory():String
+  {
+    var exportDir:String = Path.join([Sys.getCwd(), 'exports']);
+
+    if (!sys.FileSystem.exists(exportDir))
+    {
+      sys.FileSystem.createDirectory(exportDir);
+    }
+
+    return exportDir;
+  }
+
+  /**
+   * Builds the path a file would be saved to on mobile, based on the file name the editor suggested.
+   */
+  static function getMobileExportPath(?defaultPath:String):String
+  {
+    var fileName:String = (defaultPath != null) ? Path.withoutDirectory(defaultPath) : '';
+    if (fileName == '') fileName = 'export';
+
+    return Path.join([getMobileExportDirectory(), fileName]);
+  }
+  #end
+
   /**
    * Browses for a directory.
    *
@@ -250,6 +280,14 @@ class FileUtil
     {
       onCancel();
     }
+    #elseif mobile
+    var mobilePath:String = getMobileExportPath(defaultPath);
+    trace('Native save dialogs are unavailable on mobile, using "$mobilePath"');
+
+    if (onSelect != null)
+    {
+      onSelect(mobilePath);
+    }
     #else
     FileDialog.saveFile(Lib.current.stage.window, dialogTitle, function(filepath:String, filter):Void
     {
@@ -285,6 +323,19 @@ class FileUtil
     if (onCancel != null)
     {
       onCancel();
+    }
+    #elseif mobile
+    var mobilePath:String = getMobileExportPath(defaultPath);
+    trace('Native save dialogs are unavailable on mobile, saving to "$mobilePath"');
+
+    if (data != null)
+    {
+      Bytes.toFile(mobilePath, data);
+    }
+
+    if (onSave != null)
+    {
+      onSave(mobilePath);
     }
     #else
     FileDialog.saveFile(Lib.current.stage.window, dialogTitle, function(filepath:String, filter):Void

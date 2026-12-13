@@ -147,7 +147,8 @@ class InitState extends FlxState
       SongEventHelper.generateEaseGraphsBitmaps();
 
       // This ain't a pixel art game! (most of the time)
-      FlxSprite.defaultAntialiasing = true;
+      // The player can turn this off from Options > Graphics.
+      FlxSprite.defaultAntialiasing = Preferences.antialiasing;
 
       // Disable default keybinds for volume (we manually control volume in MusicBeatState with custom binds)
       FlxG.sound.volumeUpKeys = [];

@@ -247,8 +247,15 @@ class Stage extends FlxSpriteGroup implements IPlayStateScriptedClass implements
 
       propSprite.alpha = dataProp.alpha;
 
-      // If pixel, disable antialiasing.
-      propSprite.antialiasing = !dataProp.isPixel;
+      // If pixel, disable antialiasing. Also respects the Antialiasing option.
+      propSprite.antialiasing = Preferences.antialiasing && !dataProp.isPixel;
+
+      // Optional decorative props are hidden on Low Quality.
+      if (Preferences.lowQuality && (dataProp.hideOnLowQuality ?? false))
+      {
+        propSprite.visible = false;
+        propSprite.active = false;
+      }
 
       // If pixel, we render it pixel perfect so there's less "mixels"
       // propSprite.pixelPerfectRender = dataProp.isPixel;
@@ -366,6 +373,9 @@ class Stage extends FlxSpriteGroup implements IPlayStateScriptedClass implements
    */
   public function setShader(shader:FlxShader):Void
   {
+    // Respect the Shaders option.
+    if (!Preferences.shaders) return;
+
     forEachAlive(function(prop:FlxSprite)
     {
       prop.shader = shader;

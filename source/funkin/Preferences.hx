@@ -4,6 +4,7 @@ package funkin;
 import funkin.mobile.ui.FunkinHitbox;
 import funkin.mobile.util.InAppPurchasesUtil;
 #end
+import flixel.FlxSprite;
 import funkin.save.Save;
 import funkin.util.WindowUtil;
 import funkin.util.HapticUtil.HapticsMode;
@@ -145,6 +146,86 @@ class Preferences
   {
     var save:Save = Save.instance;
     save.options.zoomCamera = value;
+    Save.system.flush();
+    return value;
+  }
+
+  /**
+   * If enabled, decorative stage props flagged as optional (`hideOnLowQuality`) are hidden.
+   * @default `false`
+   */
+  public static var lowQuality(get, set):Bool;
+
+  static function get_lowQuality():Bool
+  {
+    return Save?.instance?.options?.lowQuality ?? false;
+  }
+
+  static function set_lowQuality(value:Bool):Bool
+  {
+    var save:Save = Save.instance;
+    save.options.lowQuality = value;
+    Save.system.flush();
+    return value;
+  }
+
+  /**
+   * If disabled, sprites are drawn without smoothing.
+   * @default `true`
+   */
+  public static var antialiasing(get, set):Bool;
+
+  static function get_antialiasing():Bool
+  {
+    return Save?.instance?.options?.antialiasing ?? true;
+  }
+
+  static function set_antialiasing(value:Bool):Bool
+  {
+    var save:Save = Save.instance;
+    save.options.antialiasing = value;
+    Save.system.flush();
+
+    // Sprites created from now on use this value by default.
+    FlxSprite.defaultAntialiasing = value;
+    return value;
+  }
+
+  /**
+   * If disabled, gameplay shaders (note colors, stage lighting...) are skipped.
+   * @default `true`
+   */
+  public static var shaders(get, set):Bool;
+
+  static function get_shaders():Bool
+  {
+    return Save?.instance?.options?.shaders ?? true;
+  }
+
+  static function set_shaders(value:Bool):Bool
+  {
+    var save:Save = Save.instance;
+    save.options.shaders = value;
+    Save.system.flush();
+    return value;
+  }
+
+  /**
+   * If enabled, textures are uploaded to the GPU while they are being cached (loading screens),
+   * instead of the first time they are drawn on screen.
+   * @default `true`
+   */
+  public static var gpuCaching(get, set):Bool;
+
+  static function get_gpuCaching():Bool
+  {
+    return Save?.instance?.options?.gpuCaching ?? true;
+  }
+
+  static function set_gpuCaching(value:Bool):Bool
+  {
+    var save:Save = Save.instance;
+    save.options.gpuCaching = value;
     Save.system.flush();
     return value;
   }
@@ -542,6 +623,9 @@ class Preferences
     setDebugDisplayBGOpacity(Preferences.debugDisplayBGOpacity / 100);
 
     toggleFramerateCap(Preferences.unlockedFramerate);
+
+    // Apply the antialiasing setting (default for every sprite created from now on).
+    FlxSprite.defaultAntialiasing = Preferences.antialiasing;
 
     #if mobile
     // Apply the allowScreenTimeout setting.

@@ -210,7 +210,7 @@ class SustainTrail extends FlxSprite
   {
     loadGraphic(noteStyle.getHoldNoteAssetPath());
 
-    antialiasing = true;
+    antialiasing = Preferences.antialiasing;
 
     this.isPixel = noteStyle.isHoldNotePixel();
     if (isPixel)

@@ -138,7 +138,7 @@ class Speaker extends FlxSprite implements IDialogueScriptedClass implements IRe
     }
     else
     {
-      this.antialiasing = true;
+      this.antialiasing = Preferences.antialiasing;
     }
 
     this.screenCenter();

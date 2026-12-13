@@ -448,7 +448,7 @@ class HealthIcon extends FunkinSprite
       loadAnimationOld();
     }
 
-    this.antialiasing = !isPixel;
+    this.antialiasing = Preferences.antialiasing && !isPixel;
   }
 
   /**

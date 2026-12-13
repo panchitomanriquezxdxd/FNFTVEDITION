@@ -11,6 +11,9 @@ import funkin.ui.debug.charting.ChartEditorState;
 import funkin.util.logging.CrashHandler;
 import flixel.addons.transition.FlxTransitionableState;
 import funkin.util.FileUtil;
+#if FEATURE_TOUCH_CONTROLS
+import funkin.mobile.ui.FunkinBackButton;
+#end
 
 class DebugMenuSubState extends MusicBeatSubState
 {
@@ -66,10 +69,17 @@ class DebugMenuSubState extends MusicBeatSubState
     #if FEATURE_RESULTS_DEBUG
     createItem("RESULTS SCREEN DEBUG", openTestResultsScreen);
     #end
-    #if sys
+    #if (sys && !mobile)
     createItem("OPEN CRASH LOG FOLDER", openLogFolder);
     #end
     onMenuChange(items.members[0]);
+
+    #if FEATURE_TOUCH_CONTROLS
+    // There's no BACK key on touch devices, so give the debug menu a back button.
+    var backButton:FunkinBackButton = new FunkinBackButton(FlxG.width - 230, FlxG.height - 200, exitDebugMenu, 1.0);
+    backButton.scrollFactor.set(0, 0);
+    add(backButton);
+    #end
     FlxG.camera.focusOn(new FlxPoint(camFocusPoint.x, camFocusPoint.y + 500));
 
     #if FEATURE_HAXEUI
@@ -146,7 +156,7 @@ class DebugMenuSubState extends MusicBeatSubState
   }
   #end
 
-  #if sys
+  #if (sys && !mobile)
   function openLogFolder()
   {
     FileUtil.openFolder(CrashHandler.LOG_FOLDER);

@@ -114,6 +114,14 @@ typedef StageDataProp =
   var isPixel:Bool;
 
   /**
+   * If set to true, the prop is hidden when the player enables "Low Quality" in Options > Graphics.
+   * Use this for decorative props that aren't needed for gameplay.
+   * @default false
+   */
+  @:optional @:default(false)
+  var hideOnLowQuality:Bool;
+
+  /**
    * If set to true, the prop will be flipped horizontally.
    * @default false
    */

@@ -74,7 +74,7 @@ class LevelProp extends Bopper
 
     var scale:Float = propData.scale * (propData.isPixel ? 6 : 1);
     this.scale.set(scale, scale);
-    this.antialiasing = !propData.isPixel;
+    this.antialiasing = Preferences.antialiasing && !propData.isPixel;
     this.alpha = propData.alpha;
     this.x = propData.offsets[0];
     this.y = propData.offsets[1];

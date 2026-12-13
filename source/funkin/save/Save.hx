@@ -105,6 +105,10 @@ class Save implements ConsoleClass
         debugDisplay: 'Off',
         debugDisplayBGOpacity: 50,
         subtitles: true,
+        lowQuality: false,
+        antialiasing: true,
+        shaders: true,
+        gpuCaching: true,
         hapticsMode: 'All',
         hapticsIntensityMultiplier: 1,
         autoPause: true,
@@ -1150,6 +1154,30 @@ typedef SaveDataOptions =
    * @default `true`
    */
   var subtitles:Bool;
+
+  /**
+   * If enabled, decorative stage props flagged as optional are hidden to improve performance.
+   * @default `false`
+   */
+  var lowQuality:Bool;
+
+  /**
+   * If disabled, sprites are rendered without smoothing (sharper, but jagged edges).
+   * @default `true`
+   */
+  var antialiasing:Bool;
+
+  /**
+   * If disabled, gameplay shaders (note colors, stage lighting...) are skipped.
+   * @default `true`
+   */
+  var shaders:Bool;
+
+  /**
+   * If enabled, textures are uploaded to the GPU while loading, instead of the first time they are drawn.
+   * @default `true`
+   */
+  var gpuCaching:Bool;
 
   /**
    * If enabled, haptic feedback will be enabled.
