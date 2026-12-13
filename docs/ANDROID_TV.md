@@ -12,12 +12,30 @@ Para actualizar sin desinstalar, crea los secrets `ANDROID_KEYSTORE_BASE64`, `AN
 
 ## Chips
 
-| GPU | Chips de ejemplo | OpenGL ES | Estado esperado |
-| --- | --- | --- | --- |
-| Mali-400 / 450 | RK3228/RK3229, RK3318/RK3328, RK3528, Amlogic S805/S905/S905X/S905W, Allwinner H3 | 2.0 | Arranca con el parche; ver limitacion de texturas |
-| Mali-G31 o superior | Amlogic S905X2/X3/X4/Y4, Allwinner H313/H616/H618, RK3566 | 3.x | Sin cambios |
+Los chips se agrupan por GPU (datos segun cada fabricante). El perfil automatico se explica mas abajo.
 
-Ningun chip se ha probado en hardware real.
+| GPU | Chips de ejemplo | OpenGL ES | Perfil automatico | Estado esperado |
+| --- | --- | --- | --- | --- |
+| Mali-400 / 450 | Rockchip RK3228/RK3229, RK3318/RK3328, RK3528; Amlogic S805/S905/S905D/S905X/S905W; Allwinner H3 | 2.0 | Bajo | Arranca con el parche; ver limitacion de texturas |
+| Mali-T720 | Allwinner H6 | 3.x | Bajo | Deberia arrancar sin parche; rendimiento justo |
+| Mali-T820 / T860 | Amlogic S912; Rockchip RK3399; Realtek RTD1295 | 3.x | Normal | Deberia arrancar sin parche |
+| Mali-G31 / G51 / G52 | Amlogic S905X2/X3/X4, S905Y2/Y4, S905W2, S922X, A311D; Allwinner H313/H616/H618; Rockchip RK3566/RK3568/RK3576; Realtek RTD1619 | 3.x | Normal | Sin cambios |
+| Mali-G57 / G610 | Amlogic S928X; Rockchip RK3588 | 3.x | Normal | Sin cambios |
+| NVIDIA Maxwell | Tegra X1 (Shield TV) | 3.2 | Normal | Sin cambios |
+
+Ningun chip se ha probado en hardware real. Un chip que no aparezca aqui tambien deberia funcionar si su GPU admite OpenGL ES 2.0 o superior y el equipo tiene Android 9 o superior.
+
+### Perfil automatico por GPU
+
+La primera vez que se abre el juego en Android, `DeviceProfile` lee el nombre de la GPU. Si es una GPU debil
+(Mali-400/450/470, Mali-T6xx/T720, PowerVR SGX, Vivante, VideoCore IV, Adreno 2xx/3xx o renderizado por software),
+activa **Low Quality** y desactiva **Shaders** y **GPU Caching** en Options > Graphics.
+
+- Solo se aplica una vez, asi que luego puedes cambiar cada opcion a mano.
+- Si la GPU no se detecta, no cambia nada y lo intenta en el siguiente arranque.
+- En el log aparece una linea `[DeviceProfile] GPU "...", max texture size ..., tier ...` con la GPU y el tamano maximo de textura detectados.
+- Para volver a aplicarlo, borra los datos de la app.
+- Low Quality solo oculta los props del stage marcados con `hideOnLowQuality`.
 
 ### Limitacion en Mali-400 / 450
 

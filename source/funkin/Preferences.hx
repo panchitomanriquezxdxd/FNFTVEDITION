@@ -231,6 +231,25 @@ class Preferences
   }
 
   /**
+   * Whether the graphics defaults for the device's GPU were already applied (see `DeviceProfile`).
+   * @default `false`
+   */
+  public static var deviceProfileApplied(get, set):Bool;
+
+  static function get_deviceProfileApplied():Bool
+  {
+    return Save?.instance?.options?.deviceProfileApplied ?? false;
+  }
+
+  static function set_deviceProfileApplied(value:Bool):Bool
+  {
+    var save:Save = Save.instance;
+    save.options.deviceProfileApplied = value;
+    Save.system.flush();
+    return value;
+  }
+
+  /**
    * If enabled, an FPS and memory counter will be displayed even if this is not a debug build.
    * Always disabled on release mobile builds.
    * @default `Off`

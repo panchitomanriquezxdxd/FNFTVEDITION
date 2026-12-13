@@ -109,6 +109,7 @@ class Save implements ConsoleClass
         antialiasing: true,
         shaders: true,
         gpuCaching: true,
+        deviceProfileApplied: false,
         hapticsMode: 'All',
         hapticsIntensityMultiplier: 1,
         autoPause: true,
@@ -1178,6 +1179,12 @@ typedef SaveDataOptions =
    * @default `true`
    */
   var gpuCaching:Bool;
+
+  /**
+   * Whether the graphics defaults for the device's GPU were already applied (see `DeviceProfile`).
+   * @default `false`
+   */
+  var deviceProfileApplied:Bool;
 
   /**
    * If enabled, haptic feedback will be enabled.

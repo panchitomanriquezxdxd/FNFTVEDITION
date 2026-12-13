@@ -75,6 +75,12 @@ class InitState extends FlxState
     // Flixel has already loaded the save data, so we can just use it.
     Preferences.init();
 
+    #if android
+    // Detect weak GPUs (TV boxes...) and use lighter graphics options the first time the game runs.
+    funkin.util.DeviceProfile.init();
+    funkin.util.DeviceProfile.applyFirstLaunchDefaults();
+    #end
+
     // Load controls from save data.
     PlayerSettings.init();
 
