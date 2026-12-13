@@ -923,10 +923,12 @@ class Project extends HXProject
     // Please send targeted harassment to PhantomArcade about this.
     FEATURE_GHOST_TAPPING.apply(this, isMobile());
 
-    // Enable ASTC Compressed textures for mobile.
+    // Enable ASTC Compressed textures for iOS.
+    // Android is left out: TV boxes such as the RK3528 (Mali-450) can't decode ASTC.
+    // Use `-DFEATURE_COMPRESSED_TEXTURES` to enable it for Android devices that support it.
     // Since mobile is pretty memory safe (I'm looking at you Apple...) we need them BADLY to have the game run properly.
     // It's kept off for desktop due to the low ASTC support on desktop GPUs (which seem to be only among Intergrated Graphics).
-    FEATURE_COMPRESSED_TEXTURES.apply(this, isMobile() && isRelease() && !isIOSSimulator());
+    FEATURE_COMPRESSED_TEXTURES.apply(this, isIOS() && isRelease() && !isIOSSimulator());
 
     // Turns the debug display off if you are on a non debug mobile build
     // Desktop (Native and Web) always has it | Used for mobile debugging purposes
@@ -1174,7 +1176,7 @@ class Project extends HXProject
       }
     }
 
-    // Chart Editor GCD: WebView a pantalla completa (solo Android TV / TV Box)
+    // SliceGCD: WebView a pantalla completa
     final gcdWebViewActivity:Xml = Xml.createElement('activity');
     gcdWebViewActivity.set('android:name', 'funkin.util.GcdWebViewActivity');
     gcdWebViewActivity.set('android:exported', 'false');
@@ -1189,7 +1191,7 @@ class Project extends HXProject
       config.get('android.application').xmlChildren.push(Printer.print(gcdWebViewActivity, true));
     }
 
-    // Permisos para la WebView de Chart Editor GCD (Lime usa estos 4 por defecto si no se define ninguno).
+    // Permisos para la WebView de SliceGCD (Lime usa estos 4 por defecto si no se define ninguno).
     final androidPermissions:Array<String> = config.getArrayString('android.permission') ?? [
       'android.permission.WAKE_LOCK',
       'android.permission.INTERNET',
@@ -1245,6 +1247,20 @@ class Project extends HXProject
       {
         config.get('android.activity').xmlChildren = [Printer.print(intentFilter, true)];
       }
+    }
+
+    // Android TV / TV Box: mostrar el juego en el lanzador de TV.
+    final tvIntentFilter:Xml = Xml.createElement('intent-filter');
+    final tvAction:Xml = Xml.createElement('action');
+    tvAction.set('android:name', 'android.intent.action.MAIN');
+    tvIntentFilter.addChild(tvAction);
+    final tvCategory:Xml = Xml.createElement('category');
+    tvCategory.set('android:name', 'android.intent.category.LEANBACK_LAUNCHER');
+    tvIntentFilter.addChild(tvCategory);
+
+    @:nullSafety(Off)
+    {
+      config.get('android.activity').xmlChildren.push(Printer.print(tvIntentFilter, true));
     }
 
     final extensions:Null<Array<String>> = config.getArrayString('android.extension');

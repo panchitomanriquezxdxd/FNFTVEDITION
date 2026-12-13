@@ -3,7 +3,6 @@ package funkin.util;
 import android.Manifest;
 import android.app.Activity;
 import android.app.DownloadManager;
-import android.app.UiModeManager;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.ContentResolver;
@@ -11,14 +10,20 @@ import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
-import android.content.res.Configuration;
 import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
 import android.provider.MediaStore;
 import android.util.Base64;
+import android.view.Gravity;
+import android.view.InputDevice;
+import android.view.MotionEvent;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
@@ -28,14 +33,18 @@ import android.webkit.CookieManager;
 import android.webkit.DownloadListener;
 import android.webkit.JavascriptInterface;
 import android.webkit.MimeTypeMap;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.URLUtil;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
+import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
+import android.widget.ProgressBar;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import java.io.File;
@@ -46,7 +55,13 @@ import java.net.URLDecoder;
 import org.haxe.extension.Extension;
 
 /**
- * Pantalla completa con WebView para abrir Chart Editor GCD (solo Android TV / TV Box).
+ * Pantalla completa con WebView para abrir SliceGCD (Chart Editor GCD), pensada para TV / TV Box.
+ *
+ * Control remoto / gamepad:
+ *  - Flechas: mover el puntero (en los bordes desplaza la pagina).
+ *  - OK / A: clic. Mantener y mover: arrastrar.
+ *  - MENU / Y: alternar entre puntero y flechas normales para la pagina.
+ *  - ATRAS / B: pagina anterior; pulsar dos veces para salir.
  */
 public class GcdWebViewActivity extends Activity
 {
@@ -59,42 +74,33 @@ public class GcdWebViewActivity extends Activity
 	private WebView webView;
 	private ValueCallback<Uri[]> filePathCallback;
 
+	private static final long EXIT_CONFIRM_MS = 2500;
+
+	private final Handler handler = new Handler(Looper.getMainLooper());
+	private ProgressBar progressBar;
+	private TextView errorView;
+	private View cursor;
+	private boolean cursorEnabled = true;
+	private boolean loadFailed = false;
+	private float cursorX = -1;
+	private float cursorY = -1;
+	private boolean left, right, up, down;
+	private boolean pressing = false;
+	private long pressDownTime;
+	private long moveStartTime;
+	private long lastBackTime;
+
 	// ---------------------------------------------------------------------
 	// Llamadas desde Haxe (JNI)
 	// ---------------------------------------------------------------------
 
 	/**
-	 * true si el dispositivo es un Android TV / TV Box.
-	 */
-	public static boolean isTelevision()
-	{
-		Context context = Extension.mainContext != null ? Extension.mainContext : Extension.mainActivity;
-		if (context == null) return false;
-
-		try
-		{
-			UiModeManager uiModeManager = (UiModeManager) context.getSystemService(Context.UI_MODE_SERVICE);
-			if (uiModeManager != null && uiModeManager.getCurrentModeType() == Configuration.UI_MODE_TYPE_TELEVISION) return true;
-
-			PackageManager pm = context.getPackageManager();
-			if (pm != null)
-			{
-				if (pm.hasSystemFeature(PackageManager.FEATURE_LEANBACK)) return true;
-				if (pm.hasSystemFeature("android.hardware.type.television")) return true; // PackageManager.FEATURE_TELEVISION
-			}
-		}
-		catch (Exception e) {}
-
-		return false;
-	}
-
-	/**
-	 * Abre la WebView (no hace nada si no es TV).
+	 * Abre la WebView. No se limita a Android TV: muchos TV Box (p. ej. RK3528) se anuncian como tablet.
 	 */
 	public static void open(String url)
 	{
 		final Activity main = Extension.mainActivity;
-		if (main == null || !isTelevision()) return;
+		if (main == null) return;
 
 		final String target = (url == null || url.length() == 0) ? DEFAULT_URL : url;
 
@@ -132,6 +138,7 @@ public class GcdWebViewActivity extends Activity
 		webView.setBackgroundColor(Color.BLACK);
 		webView.setLayerType(View.LAYER_TYPE_HARDWARE, null);
 		root.addView(webView);
+		addOverlays(root);
 		setContentView(root);
 
 		configureWebView();
@@ -157,6 +164,53 @@ public class GcdWebViewActivity extends Activity
 		webView.setFocusable(true);
 		webView.setFocusableInTouchMode(true);
 		webView.requestFocus(View.FOCUS_DOWN);
+	}
+
+	private void addOverlays(FrameLayout root)
+	{
+		float density = getResources().getDisplayMetrics().density;
+
+		progressBar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+		progressBar.setMax(100);
+		root.addView(progressBar, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (int) (6 * density), Gravity.TOP));
+
+		errorView = new TextView(this);
+		errorView.setText("No se pudo cargar SliceGCD.\nRevisa la conexion y pulsa OK para reintentar.");
+		errorView.setTextColor(Color.WHITE);
+		errorView.setTextSize(22);
+		errorView.setGravity(Gravity.CENTER);
+		errorView.setBackgroundColor(Color.BLACK);
+		errorView.setVisibility(View.GONE);
+		errorView.setOnClickListener(new View.OnClickListener()
+		{
+			@Override
+			public void onClick(View v)
+			{
+				retry();
+			}
+		});
+		root.addView(errorView, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+		// Puntero: circulo cuyo centro es el punto del clic.
+		int size = (int) (22 * density);
+		GradientDrawable shape = new GradientDrawable();
+		shape.setShape(GradientDrawable.OVAL);
+		shape.setColor(0xB0FFFFFF);
+		shape.setStroke((int) (3 * density), Color.BLACK);
+		cursor = new View(this);
+		cursor.setBackground(shape);
+		cursor.setVisibility(View.INVISIBLE);
+		root.addView(cursor, new FrameLayout.LayoutParams(size, size));
+	}
+
+	private void retry()
+	{
+		if (webView == null) return;
+		loadFailed = false;
+		errorView.setVisibility(View.GONE);
+		String url = webView.getUrl();
+		if (url == null || url.startsWith("about:") || url.startsWith("chrome-error:")) webView.loadUrl(DEFAULT_URL);
+		else webView.reload();
 	}
 
 	private void configureWebView()
@@ -203,6 +257,7 @@ public class GcdWebViewActivity extends Activity
 			public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon)
 			{
 				super.onPageStarted(view, url, favicon);
+				loadFailed = false;
 				injectDownloadHook();
 			}
 
@@ -212,11 +267,44 @@ public class GcdWebViewActivity extends Activity
 				super.onPageFinished(view, url);
 				injectDownloadHook();
 				CookieManager.getInstance().flush();
+				if (!loadFailed) errorView.setVisibility(View.GONE);
+			}
+
+			@Override
+			public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error)
+			{
+				super.onReceivedError(view, request, error);
+				if (request.isForMainFrame())
+				{
+					loadFailed = true;
+					releasePointer();
+					cursor.setVisibility(View.INVISIBLE);
+					errorView.setVisibility(View.VISIBLE);
+				}
+			}
+
+			// Android 8+: en equipos con poca RAM el renderizador puede morir; sin esto se cierra el juego.
+			@Override
+			public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail)
+			{
+				toast("SliceGCD se cerro por falta de memoria.");
+				((ViewGroup) view.getParent()).removeView(view);
+				view.destroy();
+				webView = null;
+				finish();
+				return true;
 			}
 		});
 
 		webView.setWebChromeClient(new WebChromeClient()
 		{
+			@Override
+			public void onProgressChanged(WebView view, int newProgress)
+			{
+				progressBar.setProgress(newProgress);
+				progressBar.setVisibility(newProgress >= 100 ? View.GONE : View.VISIBLE);
+			}
+
 			@Override
 			public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params)
 			{
@@ -501,22 +589,200 @@ public class GcdWebViewActivity extends Activity
 	// ---------------------------------------------------------------------
 
 	@Override
-	public boolean onKeyDown(int keyCode, KeyEvent event)
+	public boolean dispatchKeyEvent(KeyEvent event)
 	{
-		if (keyCode == KeyEvent.KEYCODE_BACK)
+		int code = event.getKeyCode();
+		boolean isDown = event.getAction() == KeyEvent.ACTION_DOWN;
+		boolean firstDown = isDown && event.getRepeatCount() == 0;
+
+		if (code == KeyEvent.KEYCODE_BACK || code == KeyEvent.KEYCODE_BUTTON_B)
 		{
-			if (webView != null && webView.canGoBack()) webView.goBack();
-			else finish(); // vuelve al menu de opciones de FNF
+			if (firstDown) handleBack();
 			return true;
 		}
-		return super.onKeyDown(keyCode, event);
+
+		if (webView == null) return super.dispatchKeyEvent(event);
+
+		if (code == KeyEvent.KEYCODE_MENU || code == KeyEvent.KEYCODE_BUTTON_Y)
+		{
+			if (firstDown) toggleCursor();
+			return true;
+		}
+
+		boolean isOk = code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_BUTTON_A
+			|| code == KeyEvent.KEYCODE_ENTER || code == KeyEvent.KEYCODE_NUMPAD_ENTER;
+
+		if (errorView.getVisibility() == View.VISIBLE)
+		{
+			if (isOk && firstDown) retry();
+			return isOk || super.dispatchKeyEvent(event);
+		}
+
+		// Un teclado fisico sigue escribiendo y usando sus flechas en la pagina.
+		boolean fromKeyboard = event.getDevice() != null
+			&& event.getDevice().getKeyboardType() == InputDevice.KEYBOARD_TYPE_ALPHABETIC;
+		if (!cursorEnabled || fromKeyboard) return super.dispatchKeyEvent(event);
+
+		if (isOk)
+		{
+			if (firstDown) pressPointer();
+			else if (!isDown) releasePointer();
+			return true;
+		}
+
+		switch (code)
+		{
+			case KeyEvent.KEYCODE_DPAD_LEFT: left = isDown; break;
+			case KeyEvent.KEYCODE_DPAD_RIGHT: right = isDown; break;
+			case KeyEvent.KEYCODE_DPAD_UP: up = isDown; break;
+			case KeyEvent.KEYCODE_DPAD_DOWN: down = isDown; break;
+			default: return super.dispatchKeyEvent(event);
+		}
+
+		handler.removeCallbacks(moveCursor);
+		if (left || right || up || down)
+		{
+			if (firstDown) moveStartTime = SystemClock.uptimeMillis();
+			showCursor();
+			moveCursor.run();
+		}
+		return true;
+	}
+
+	@Override
+	public boolean dispatchTouchEvent(MotionEvent event)
+	{
+		// Si se toca la pantalla de verdad, el puntero sobra.
+		if (cursor != null) cursor.setVisibility(View.INVISIBLE);
+		return super.dispatchTouchEvent(event);
+	}
+
+	private final Runnable moveCursor = new Runnable()
+	{
+		@Override
+		public void run()
+		{
+			if (webView == null || !(left || right || up || down)) return;
+
+			// Empieza lento para apuntar fino y acelera al mantener pulsado.
+			long held = SystemClock.uptimeMillis() - moveStartTime;
+			float step = webView.getWidth() / 320f + Math.min(held / 700f, 1f) * (webView.getWidth() / 90f);
+
+			float nextX = cursorX + ((right ? step : 0) - (left ? step : 0));
+			float nextY = cursorY + ((down ? step : 0) - (up ? step : 0));
+			cursorX = Math.max(0, Math.min(nextX, webView.getWidth() - 1));
+			cursorY = Math.max(0, Math.min(nextY, webView.getHeight() - 1));
+			showCursor();
+
+			if (pressing)
+			{
+				sendTouch(MotionEvent.ACTION_MOVE);
+			}
+			else
+			{
+				sendMouse(MotionEvent.ACTION_HOVER_MOVE, 0, 0);
+				float h = nextX < 0 ? -0.5f : (nextX > cursorX ? 0.5f : 0);
+				float v = nextY < 0 ? 0.5f : (nextY > cursorY ? -0.5f : 0);
+				if (h != 0 || v != 0) sendMouse(MotionEvent.ACTION_SCROLL, h, v);
+			}
+
+			handler.postDelayed(this, 16);
+		}
+	};
+
+	private void showCursor()
+	{
+		if (cursorX < 0)
+		{
+			cursorX = webView.getWidth() / 2f;
+			cursorY = webView.getHeight() / 2f;
+		}
+		cursor.setX(cursorX - cursor.getLayoutParams().width / 2f);
+		cursor.setY(cursorY - cursor.getLayoutParams().height / 2f);
+		cursor.setVisibility(View.VISIBLE);
+	}
+
+	private void toggleCursor()
+	{
+		releasePointer();
+		stopMoving();
+		cursorEnabled = !cursorEnabled;
+		if (cursorEnabled) showCursor();
+		else cursor.setVisibility(View.INVISIBLE);
+		toast(cursorEnabled ? "Modo puntero" : "Modo flechas (MENU para volver al puntero)");
+	}
+
+	private void stopMoving()
+	{
+		left = right = up = down = false;
+		handler.removeCallbacks(moveCursor);
+	}
+
+	private void pressPointer()
+	{
+		if (pressing) return;
+		showCursor();
+		pressing = true;
+		pressDownTime = SystemClock.uptimeMillis();
+		sendTouch(MotionEvent.ACTION_DOWN);
+	}
+
+	private void releasePointer()
+	{
+		if (!pressing) return;
+		pressing = false;
+		sendTouch(MotionEvent.ACTION_UP);
+	}
+
+	private void sendTouch(int action)
+	{
+		if (webView == null) return;
+		MotionEvent ev = MotionEvent.obtain(pressDownTime, SystemClock.uptimeMillis(), action, cursorX, cursorY, 0);
+		ev.setSource(InputDevice.SOURCE_TOUCHSCREEN);
+		webView.dispatchTouchEvent(ev);
+		ev.recycle();
+	}
+
+	private void sendMouse(int action, float hScroll, float vScroll)
+	{
+		MotionEvent.PointerProperties props = new MotionEvent.PointerProperties();
+		props.id = 0;
+		props.toolType = MotionEvent.TOOL_TYPE_MOUSE;
+		MotionEvent.PointerCoords coords = new MotionEvent.PointerCoords();
+		coords.x = cursorX;
+		coords.y = cursorY;
+		coords.setAxisValue(MotionEvent.AXIS_HSCROLL, hScroll);
+		coords.setAxisValue(MotionEvent.AXIS_VSCROLL, vScroll);
+
+		long now = SystemClock.uptimeMillis();
+		MotionEvent ev = MotionEvent.obtain(now, now, action, 1, new MotionEvent.PointerProperties[] { props },
+			new MotionEvent.PointerCoords[] { coords }, 0, 0, 1f, 1f, 0, 0, InputDevice.SOURCE_MOUSE, 0);
+		webView.dispatchGenericMotionEvent(ev);
+		ev.recycle();
+	}
+
+	private void handleBack()
+	{
+		if (webView != null && webView.canGoBack())
+		{
+			webView.goBack();
+			return;
+		}
+
+		// Doble pulsacion para no perder el chart por un toque accidental.
+		long now = SystemClock.uptimeMillis();
+		if (webView == null || now - lastBackTime < EXIT_CONFIRM_MS) finish(); // vuelve al menu de opciones de FNF
+		else
+		{
+			lastBackTime = now;
+			toast("Pulsa ATRAS otra vez para salir");
+		}
 	}
 
 	@Override
 	public void onBackPressed()
 	{
-		if (webView != null && webView.canGoBack()) webView.goBack();
-		else finish();
+		handleBack();
 	}
 
 	private void hideSystemUI()
@@ -551,6 +817,8 @@ public class GcdWebViewActivity extends Activity
 	@Override
 	protected void onPause()
 	{
+		releasePointer();
+		stopMoving();
 		if (webView != null) webView.onPause();
 		CookieManager.getInstance().flush();
 		super.onPause();
@@ -566,6 +834,7 @@ public class GcdWebViewActivity extends Activity
 	@Override
 	protected void onDestroy()
 	{
+		handler.removeCallbacks(moveCursor);
 		if (filePathCallback != null)
 		{
 			filePathCallback.onReceiveValue(null);

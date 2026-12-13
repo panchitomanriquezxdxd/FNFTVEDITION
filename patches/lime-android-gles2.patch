@@ -1,0 +1,55 @@
+diff --git a/project/src/backend/sdl/SDLWindow.cpp b/project/src/backend/sdl/SDLWindow.cpp
+index eaf1801..34c1f02 100644
+--- a/project/src/backend/sdl/SDLWindow.cpp
++++ b/project/src/backend/sdl/SDLWindow.cpp
+@@ -96,6 +96,25 @@ namespace lime
+ 
+ 		sdlWindow = SDL_CreateWindow(title, width, height, sdlWindowFlags);
+ 
++#if defined(LIME_OPENGL_GLES2) && !defined(IPHONE)
++		if (sdlWindow)
++		{
++			context = SDL_GL_CreateContext(sdlWindow);
++		}
++
++		// GPUs without OpenGL ES 3.0 (e.g. Mali-450 on RK3528): retry with OpenGL ES 2.0.
++		if (!context)
++		{
++			if (sdlWindow)
++			{
++				SDL_DestroyWindow(sdlWindow);
++			}
++
++			SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 2);
++			sdlWindow = SDL_CreateWindow(title, width, height, sdlWindowFlags);
++		}
++#endif
++
+ 		if (!sdlWindow)
+ 		{
+ #if defined(IPHONE)
+@@ -107,7 +126,10 @@ namespace lime
+ 			return;
+ 		}
+ 
+-		context = SDL_GL_CreateContext(sdlWindow);
++		if (!context)
++		{
++			context = SDL_GL_CreateContext(sdlWindow);
++		}
+ 
+ 		if (context && SDL_GL_MakeCurrent(sdlWindow, context))
+ 		{
+diff --git a/templates/android/template/app/src/main/AndroidManifest.xml b/templates/android/template/app/src/main/AndroidManifest.xml
+index ce0d821..4ee05be 100644
+--- a/templates/android/template/app/src/main/AndroidManifest.xml
++++ b/templates/android/template/app/src/main/AndroidManifest.xml
+@@ -1,7 +1,7 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <manifest xmlns:android="http://schemas.android.com/apk/res/android" ::foreach ANDROID_MANIFEST::::if ((value != null) && (value != ""))::::key::="::value::" ::end::::end::>
+ 
+-	<uses-feature android:glEsVersion="0x00030000" android:required="true" />
++	<uses-feature android:glEsVersion="0x00020000" android:required="true" />
+ 
+ 	<uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+ 	<uses-feature android:name="android.hardware.bluetooth" android:required="false" />

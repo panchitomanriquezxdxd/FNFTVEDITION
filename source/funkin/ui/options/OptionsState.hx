@@ -219,13 +219,10 @@ class OptionsMenu extends Page<OptionsMenuPageName>
     });
     #end
     #if android
-    if (funkin.external.android.GcdWebViewUtil.isTelevision())
+    createItem('ABRIR SLICEGCD', function()
     {
-      createItem('Chart Editor GCD', function()
-      {
-        funkin.external.android.GcdWebViewUtil.open();
-      });
-    }
+      funkin.external.android.GcdWebViewUtil.open();
+    });
     #end
     #if FEATURE_NEWGROUNDS
     if (NewgroundsClient.instance.isLoggedIn())
