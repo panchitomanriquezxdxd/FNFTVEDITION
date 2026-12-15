@@ -145,6 +145,12 @@ class PolymodHandler
       trace('Attempting to load ${dirs.length} mods...');
     }
 
+    #if (sys && cpp && !FEATURE_COMPRESSED_TEXTURES)
+    // This device uses PNGs, so convert any ASTC textures that mods ship (made for mobile) before Polymod lists the files.
+    // It's what makes mods with ASTC textures playable on TVs, whose GPUs often can't decode ASTC.
+    funkin.util.astc.AstcConverter.convertFolder(MOD_FOLDER);
+    #end
+
     buildImports();
 
     if (modFileSystem == null) modFileSystem = buildFileSystem();
@@ -355,6 +361,10 @@ class PolymodHandler
       var className:String = Type.getClassName(cls);
       Polymod.blacklistImport(className);
     }
+
+    // `funkin.util.astc.AstcConverter`
+    // Deletes the files it converts.
+    Polymod.blacklistImport('funkin.util.astc.AstcConverter');
 
     // `lime.system.CFFI`
     // Can load and execute compiled binaries.

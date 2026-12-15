@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xml>
+	<pragma once="true" />
+
+	<!-- The decoder is header-only, so there's nothing to compile, just the include path. -->
+	<files id="haxe">
+		<compilerflag value="-I${this_dir}/include" />
+	</files>
+</xml>

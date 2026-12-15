@@ -47,6 +47,19 @@ que pueden verse negras o invisibles. Entre ellas:
 - `characters/bfHoldingGF-DEAD`, `characters/pico/explosion-death`
 - fondos y animaciones de Sserafim, Weekend 1 y el selector de personajes
 
+## Mods con texturas ASTC
+
+Los mods hechos para movil a veces traen texturas `.astc`, que las GPU Mali-400/450 no pueden decodificar (se ven negras).
+Antes de cargar los mods, el juego busca archivos `.astc` en la carpeta `mods` (en subcarpetas tambien) y los convierte solo:
+
+- Decodifica el `.astc` en la CPU (`AstcConverter`, con el decodificador nativo de `source/funkin/util/astc/project/include/AstcDecoder.hpp`) y guarda un `.png` con el mismo nombre.
+- Cuando el PNG esta guardado y comprobado, borra el `.astc`. Si falla algo, el `.astc` se queda como estaba.
+- Si ya existe un `.png` con ese nombre, se respeta y solo se borra el `.astc`.
+- Solo pasa en la primera carga: las siguientes veces ya no quedan `.astc`. Tambien se revisa al recargar mods.
+- En el log aparecen lineas `[ASTC] ...` con lo que se convirtio.
+- No se aplica en builds con `FEATURE_COMPRESSED_TEXTURES` (iOS), que usan ASTC directamente.
+- Limitaciones: no abre mods en `.zip` (descomprimelos), y no soporta ASTC HDR ni 3D (los bloques invalidos salen magenta).
+
 ## Compilar en local
 
 Despues de instalar las dependencias (ver [COMPILING.md](COMPILING.md)), desde la raiz del proyecto:
